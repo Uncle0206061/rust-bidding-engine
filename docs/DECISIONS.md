@@ -60,3 +60,8 @@ Status: accepted (2026-12-03)
 Context: 重启恢复后 deadline 重算需要历史应价，原 load 不带 offers。
 Decision: Store trait 增加 list_offers；ensure 时填充 auction.offers，据此重算延时截止。
 Consequences: 崩溃恢复语义完整；mysql/memory 双实现均支持。
+## ADR-013 仓库边界：引擎独立仓，母包不建仓
+Status: accepted (2026-12-03)
+Context: E:\竞价系统软件 为交付包（含线上系统超管凭证 ReadMe.txt、4 份手册、评价分析交付物、1GB 分卷 jjcode/、.workbuddy 记忆），非 git 仓库；整包建仓存在凭证泄露（public）/LFS 负担/内部材料外流三重问题。
+Decision: github.com/Uncle0206061/rust-bidding-engine 为唯一代码仓；交付包目录维持非 git 本地归档，不推送。
+Consequences: 引擎可公开复用；母包凭证与内部交付物零外流。若未来需要交付物外发，另建独立仓并先脱敏。
