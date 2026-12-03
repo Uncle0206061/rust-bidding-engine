@@ -39,6 +39,7 @@ impl Engine {
         let mut auction = self.store.load(id).await.map_err(|e| e.to_string())?
             .ok_or_else(|| "竞价不存在".to_string())?;
         auction.offers = self.store.list_offers(id).await.unwrap_or_default();
+        auction.signups = self.store.list_signups(id).await.unwrap_or_default();
         let (tx, rx) = mpsc::channel(64);
         let (ev, _) = broadcast::channel(256);
         let handle = AuctionHandle { tx, events: ev.clone(), bidding_id: id };

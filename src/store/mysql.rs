@@ -14,7 +14,14 @@ pub struct MySqlStore {
 
 impl MySqlStore {
     pub async fn connect(url: &str) -> Result<Self> {
-        let pool = MySqlPoolOptions::new().max_connections(8).connect(url).await?;
+        // ADR-017 代码级固化：会话时区强制 UTC（引擎按 UTC 语义处理 DATETIME）
+        let pool = MySqlPoolOptions::new()
+            .max_connections(8)
+            .after_connect(|conn, _meta| Box::pin(async move {
+                sqlx::query("SET time_zone = '+00:00'").execute(&mut *conn).await?;
+                Ok(())
+            }))
+            .connect(url).await?;
         Ok(Self { pool })
     }
 
@@ -72,6 +79,25 @@ impl Store for MySqlStore {
         }
     }
 
+    async fn list_signups(&self, id: BiddingId) -> Result<Vec<Signup>> {
+        let rows = sqlx::query("SELECT transferee_id, bid_number, bid_priority, approver_stauts FROM tb_bidding_transferee WHERE bidding_id = ? AND del_flag = 0")
+            .bind(id.0 as i64)
+            .fetch_all(&self.pool).await?;
+        let mut out = Vec::new();
+        for r in rows {
+            let tid: i64 = r.try_get("transferee_id")?;
+            let bn: String = r.try_get("bid_number")?;
+            let prio: i64 = r.try_get::<Option<i64>, _>("bid_priority")?.unwrap_or(0);
+            let st: Option<String> = r.try_get("approver_stauts")?;
+            out.push(Signup {
+                transferee_id: crate::domain::TransfereeId(tid as u64),
+                bid_number: crate::domain::BidNumber(bn),
+                priority: prio != 0,
+                approved: st.map(|s| s == "1").unwrap_or(true),
+            });
+        }
+        Ok(out)
+    }
     async fn list_offers(&self, id: BiddingId) -> Result<Vec<AcceptedOffer>> {
         let rows = sqlx::query("SELECT transferee_id, bid_number, price, offer_time, client_seq FROM tb_bidding_offer WHERE bidding_id = ? ORDER BY id")
             .bind(id.0 as i64)

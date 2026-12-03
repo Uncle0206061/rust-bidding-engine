@@ -36,6 +36,9 @@ impl Store for MemoryStore {
     async fn load_active(&self) -> Result<Vec<Auction>> {
         Ok(self.auctions.lock().unwrap().values().filter(|a| a.status == AuctionStatus::Bidding).cloned().collect())
     }
+    async fn list_signups(&self, id: BiddingId) -> Result<Vec<Signup>> {
+        Ok(self.signups.lock().unwrap().iter().filter(|(b, _)| *b == id).map(|(_, s)| s.clone()).collect())
+    }
     async fn list_offers(&self, id: BiddingId) -> Result<Vec<AcceptedOffer>> {
         Ok(self.offers.lock().unwrap().iter().filter(|(b, _)| *b == id).map(|(_, o)| o.clone()).collect())
     }

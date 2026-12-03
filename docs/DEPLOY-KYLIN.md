@@ -6,8 +6,8 @@
 
 ```
 Windows/同事浏览器 ──Tailscale──> 麒麟 user-pc
-  :8091 python http.server  静态前端（admin 30 页 + portal 26 页）
-  :8092 python TCP 反代     ──> 127.0.0.1:8093 引擎（Rust, 静态 musl aarch64）
+  :8091 nginx http          静态前端（/srv/bidding/frontend，admin 30 页 + portal 26 页）
+  :8092 nginx stream 反代  ──> 127.0.0.1:8093 引擎（Rust, 静态 musl aarch64）
   :3306 MySQL 8.0（麒麟源 apt 包）——59 表 DDL + 引擎专用账户 bidding
 ```
 
@@ -16,7 +16,7 @@ Windows/同事浏览器 ──Tailscale──> 麒麟 user-pc
 | 服务 | 作用 | 关键配置 |
 |---|---|---|
 | bidding-engine | Rust 竞价引擎 | DATABASE_URL=mysql://bidding:***@127.0.0.1:3306/bidding；BIND 127.0.0.1:8093 |
-| bidding-proxy | python TCP 反代 8092→8093 | 见 engine/bidding-proxy.py（Tailscale IP 上唯一可靠通道） |
+| nginx（接管 proxy+frontend） | stream 8092→8093 / http 8091 静态 | 麒麟源 nginx 1.18 + --with-stream；已 enabled（ADR-018） |
 | bidding-frontend | 前端静态站 | python3 -m http.server 8091 --bind 100.124.233.99 |
 
 ## 交付过程关键坑（后续复现必读）
@@ -25,7 +25,7 @@ Windows/同事浏览器 ──Tailscale──> 麒麟 user-pc
 2. **绑 Tailscale IP(100.x) 时 tokio 引擎应答空挂**（python 栈正常）——麒麟 TUN 与 epoll 交互异常。规避：引擎只绑 127.0.0.1，外露面用 python TCP 反代（bidding-proxy.py，已 systemd 化）。
 3. **MySQL DATETIME 时区**：引擎按 UTC 读 naive datetime（and_utc()），DB 会话时区 CST 会写本地时。部署约定：**写场次一律 UTC_TIMESTAMP()**（ADR-017）。
 4. **systemd unit 里 URL 密码的 % 是保留字**（%23 被吞）→ 密码避免特殊字符或用 %% 转义。
-5. **报名不跨引擎重启**：引擎 load_active 只装 tb_bidding 行，signups 不恢复（后续版本可从 tb_bidding_transferee 回读）。
+5. ~~报名不跨引擎重启~~ **已修复（ADR-019）**：Store.list_signups 恢复报名，重启后老报名者直接应价（已上机验证 LXSOP007 案例）。
 
 ## 验收证据（Windows 经 Tailscale 实测）
 
@@ -46,7 +46,7 @@ ssh yg@100.124.233.99
 # 服务
 sudo systemctl status bidding-engine bidding-proxy bidding-frontend
 # 重置演示场次（UTC！）
-sudo mysql bidding -e "UPDATE tb_bidding SET status='2', bidding_begin=UTC_TIMESTAMP() - INTERVAL 5 MINUTE, bidding_end=UTC_TIMESTAMP() + INTERVAL 90 MINUTE WHERE id=1;"
+sudo mysql bidding -e "DELETE FROM tb_bidding_offer WHERE bidding_id=1; UPDATE tb_bidding SET status='2', bidding_results=NULL, transact_price=NULL, transact_bidnumber=NULL, bidding_begin=UTC_TIMESTAMP() - INTERVAL 5 MINUTE, bidding_end=UTC_TIMESTAMP() + INTERVAL 90 MINUTE WHERE id=1;"
 sudo systemctl restart bidding-engine
 # 访问
 # 前端: http://100.124.233.99:8091/portal/pages/index.html

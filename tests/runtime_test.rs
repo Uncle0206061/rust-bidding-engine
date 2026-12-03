@@ -102,3 +102,18 @@ async fn terminate_flow_and_reopen_reject() {
     assert_eq!(fin.status, AuctionStatus::Finished);
     assert_eq!(fin.result, Some(BiddingResult::Terminated));
 }
+#[tokio::test]
+async fn signups_survive_engine_restart() {
+    // ADR-016 尾注技术债：报名必须跨引擎重启恢复（否则 NOT_REGISTERED 误拒）
+    let store = Arc::new(MemoryStore::default());
+    store.seed(fast_auction(20));
+    {
+        let engine = Engine::new(store.clone());
+        engine.signup(BiddingId(20), TransfereeId(501), false).await.unwrap();
+        engine.offer(BiddingId(20), TransfereeId(501), d(100000), 1).await.unwrap();
+    }
+    // 重启：同 store 新 Engine
+    let engine2 = Engine::new(store.clone());
+    let r = engine2.offer(BiddingId(20), TransfereeId(501), d(105000), 2).await;
+    assert!(r.is_ok(), "signup should survive restart: {:?}", r);
+}

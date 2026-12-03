@@ -76,14 +76,16 @@ Status: accepted (2026-12-03)
 Context: 前端两站（admin 30 页 / portal 26 页）以 file:// 或静态伺服形态跨源调用引擎 REST/WS；无 CORS 时浏览器拒收。
 Decision: axum Router 挂 tower-http CorsLayer::permissive()；生产可收紧为白名单 Origin。
 Consequences: 前端可直接 fetch/ws 引擎 8090；file:// 验收畅通（evidence: admin bidding-hall KPI 引擎实时数据 + WS 应价推流）。
-## ADR-016 引擎绑定 127.0.0.1 + python TCP 反代外露（麒麟部署）
-Status: accepted (2026-12-03)
+## ADR-016 引擎绑定 127.0.0.1 + TCP 反代外露（麒麟部署）
+Status: superseded by ADR-018 (2026-12-03, python 反代已由 nginx stream 替代)
+Original: accepted (2026-12-03)
 Context: 麒麟 V10 SP1 上 tokio 引擎绑定 Tailscale IP(100.x) 时应答空挂（epoll×TUN 异常，python 栈正常）。
 Decision: 引擎只绑 127.0.0.1:8093；外露 8092 用 python threading TCP 反代（bidding-proxy.py，systemd 化）；前端静态站 8091 同法。
-Consequences: 部署拓扑固定三层（engine/proxy/frontend）；反代进程是新增单点，Restart=always 兜底；并发能力受 python 线程模型限制（演示场景足够）。
+Consequences: 部署拓扑固定三层（engine/proxy/frontend）；反代进程是新增单点，Restart=always 兜底；并发能力受 python 线程模型限制（演示场景足够）。【技术债已清：见 ADR-018】
 
-## ADR-017 部署数据时区约定：写库一律 UTC_TIMESTAMP()
-Status: accepted (2026-12-03)
+## ADR-017 引擎 MySQL 会话强制 UTC（代码级 after_connect SET time_zone）
+Status: superseded（实现升级） (2026-12-03)
+原约定：写库一律 UTC_TIMESTAMP()。现已在 MySqLStore::connect 以 after_connect 对每个连接执行 SET time_zone='+00:00'，会话 NOW() 即 UTC，DATETIME 写读同语义；操作侧仍建议 UTC_TIMESTAMP() 双保险。
 Context: MySQL 会话时区 CST，引擎把 DATETIME naive 值按 UTC 语义处理（and_utc），本地时写入会造成 8 小时窗口错位（实测 NOT_OPEN 误拒）。
 Decision: 所有场次/应价相关时间写入用 UTC_TIMESTAMP()（或应用层先转 UTC）；引擎读出行为不变。
 Consequences: DB 中时间为 UTC（人工排查时注意 +8）；长期修复可在连接串固化时区并在 read 侧做 Local→UTC 转换（待后续版本）。

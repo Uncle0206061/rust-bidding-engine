@@ -14,6 +14,7 @@ pub trait Store: Send + Sync + 'static {
     async fn load(&self, id: BiddingId) -> Result<Option<Auction>>;
     async fn load_active(&self) -> Result<Vec<Auction>>;
     async fn list_offers(&self, id: BiddingId) -> Result<Vec<AcceptedOffer>>;
+    async fn list_signups(&self, id: BiddingId) -> Result<Vec<Signup>>;
     async fn signup(&self, bidding: BiddingId, s: &Signup) -> Result<()>;
     async fn offer(&self, bidding: BiddingId, offer: &AcceptedOffer) -> Result<()>;
     async fn set_status(&self, bidding: BiddingId, status: &AuctionStatus, result: Option<BiddingResult>, settlement: Option<&Settlement>) -> Result<()>;
