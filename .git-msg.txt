@@ -1,9 +1,1 @@
-feat: bidding-engine v0.1.0 — Rust 实时竞价引擎
-
-- domain: 五值状态机/应价规则(首口=起拍价,优先权人同价跟价)/保留价settle/号牌
-- runtime: 每场 AuctionActor(延时定时器+命令处理+broadcast), 崩溃恢复
-- store: MySQL(sqlx 与 Java 共库) + 内存双实现
-- api: REST + WebSocket 竞价大厅(camelCase 对齐 Java 列名)
-- static/hall.html 竞价大厅测试页
-- docs: PRD v1.1 / ADR-001~012 / INTEGRATION / 实现计划
-- 11/11 tests green, clippy 0 warnings
+chore: ADR-014 整包私有仓以 submodule 挂接本仓（取代 ADR-013）；清理残留 msg 文件

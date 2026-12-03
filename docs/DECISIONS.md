@@ -60,8 +60,13 @@ Status: accepted (2026-12-03)
 Context: 重启恢复后 deadline 重算需要历史应价，原 load 不带 offers。
 Decision: Store trait 增加 list_offers；ensure 时填充 auction.offers，据此重算延时截止。
 Consequences: 崩溃恢复语义完整；mysql/memory 双实现均支持。
-## ADR-013 仓库边界：引擎独立仓，母包不建仓
+## ADR-013 仓库边界：引擎独立仓，母包不建仓（superseded by ADR-014）
 Status: accepted (2026-12-03)
 Context: E:\竞价系统软件 为交付包（含线上系统超管凭证 ReadMe.txt、4 份手册、评价分析交付物、1GB 分卷 jjcode/、.workbuddy 记忆），非 git 仓库；整包建仓存在凭证泄露（public）/LFS 负担/内部材料外流三重问题。
 Decision: github.com/Uncle0206061/rust-bidding-engine 为唯一代码仓；交付包目录维持非 git 本地归档，不推送。
 Consequences: 引擎可公开复用；母包凭证与内部交付物零外流。若未来需要交付物外发，另建独立仓并先脱敏。
+## ADR-014 整包私有仓建立，引擎以子模块挂接（取代 ADR-013）
+Status: accepted (2026-12-03)
+Context: 用户决策：E:\竞价系统软件 整包单独建仓（private，含凭证/手册/交付物留档）；1GB 分卷 jjcode/ 排除不入库；引擎目录以 git submodule 纳入。
+Decision: 引擎保持独立 public 仓，母包为 private 仓并以 submodule 指向本仓；ADR-013 的“母包不建仓”作废，凭证安全性由 private 可见性保障。
+Consequences: 两仓独立演进，母仓 clone --recurse-submodules 获得完整交付包；转 public 前必须先脱敏 ReadMe.txt 并剔除 .workbuddy/。
