@@ -3,3 +3,4 @@
 engine*.log
 evidence-*.png
 .env
+.cargo/

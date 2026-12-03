@@ -1,7 +1,0 @@
-feat: v0.2.0 技术债清偿——报名跨重启恢复 + MySQL 会话 UTC 固化 + nginx 外露拓扑
-
-- D1(ADR-019): Store.list_signups 双实现，ensure 回填；红→绿测试 signups_survive_engine_restart
-- D2(ADR-017): after_connect SET time_zone='+00:00'，会话级 UTC 代码固化
-- D3(ADR-018): 麒麟外露面 python 反代/http.server → nginx stream+http（8092/8091）
-- 12/12 tests green, clippy 0 warnings；ARM64 musl 二进制已上麒麟验证（LXSOP007 重启存续应价案例）
-- DEPLOY-KYLIN.md 拓扑与重置流程更新（重置需清 offers+结果列）
