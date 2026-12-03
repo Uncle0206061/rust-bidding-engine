@@ -1,0 +1,1 @@
+feat: CORS permissive 层（ADR-015）——支持跨源前端（admin/portal 静态站）直连引擎 REST/WS

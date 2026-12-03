@@ -70,3 +70,9 @@ Status: accepted (2026-12-03)
 Context: 用户决策：E:\竞价系统软件 整包单独建仓（private，含凭证/手册/交付物留档）；1GB 分卷 jjcode/ 排除不入库；引擎目录以 git submodule 纳入。
 Decision: 引擎保持独立 public 仓，母包为 private 仓并以 submodule 指向本仓；ADR-013 的“母包不建仓”作废，凭证安全性由 private 可见性保障。
 Consequences: 两仓独立演进，母仓 clone --recurse-submodules 获得完整交付包；转 public 前必须先脱敏 ReadMe.txt 并剔除 .workbuddy/。
+
+## ADR-015 引擎启用 permissive CORS（跨源前端直连）
+Status: accepted (2026-12-03)
+Context: 前端两站（admin 30 页 / portal 26 页）以 file:// 或静态伺服形态跨源调用引擎 REST/WS；无 CORS 时浏览器拒收。
+Decision: axum Router 挂 tower-http CorsLayer::permissive()；生产可收紧为白名单 Origin。
+Consequences: 前端可直接 fetch/ws 引擎 8090；file:// 验收畅通（evidence: admin bidding-hall KPI 引擎实时数据 + WS 应价推流）。
