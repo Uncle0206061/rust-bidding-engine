@@ -116,14 +116,16 @@ rust-bidding-engine/
 ├── static/hall.html   # 竞价大厅测试页（报名/出价/倒计时/事件流/成交横幅）
 ├── tests/             # domain_test.rs + runtime_test.rs
 ├── schema.sql         # 反推 DDL + tb_bidding_offer
-└── docs/              # PRD / DECISIONS(ADR) / 计划 / INTEGRATION 对接文档
+└── docs/              # PRD / DECISIONS(ADR-001~015) / 计划 / INTEGRATION 对接文档
 ```
 
 ## 8. 与 Java 母系统集成
 
 详见 `docs/INTEGRATION.md`：Spring Cloud Gateway 加一条路由即可；已有库只补 `tb_bidding_offer` 表；建议停掉 `BiddingHandleTask` 3 分钟轮询（引擎即时结算，避免双写）。
 
-## 9. 开发纪律（本仓约定）
+## 9. 仓库关系与开发纪律（本仓约定）
+
+本仓（public）以 git submodule 形式挂接于私有母仓 Uncle0206061/bidding-system-package（ADR-014）；本仓 CORS 支持跨源前端直连（ADR-015）。
 
 1. 红绿循环：先失败测试→最小实现→确认绿，红不收敛不动下一步。
 2. 每任务完成必有新鲜验证输出（cargo test/check），无证据不宣称完成。
